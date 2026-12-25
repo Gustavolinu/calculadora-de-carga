@@ -1,0 +1,17 @@
+{
+  "name": "Calculadora de carga",
+  "short_name": "Carga",
+  "description": "Divisão de voos e receita por voo, sem internet.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b3137",
+  "theme_color": "#2b3137",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
