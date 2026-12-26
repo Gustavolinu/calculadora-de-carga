@@ -40,7 +40,7 @@
   const nomeLocal = (c) => [c.grupo, c.fazenda].filter(Boolean).join(' · ');
   const detalhe = (c) => [c.os && 'OS ' + c.os, c.talhao].filter(Boolean).join(' · ');
   const divisao = () => C.dividir(C.numero(D.conta.carga), C.numero(D.conta.vazao), C.numero(D.conta.area));
-  const escolhida = (d) => (!d || !D.conta.div ? null : D.conta.div === 'quebrado' && d.quebrado ? 'quebrado' : 'iguais');
+  const escolhida = (d) => (!d || !D.conta.div ? null : C.DIVISOES.includes(D.conta.div) && d[D.conta.div] ? D.conta.div : 'iguais');
 
   function pLocal() {
     const c = D.conta;
@@ -60,9 +60,9 @@
   function pDivisao() {
     const d = divisao();
     if (!d) return '<p class="vazio">Preencha carga, vazão e área para ver a divisão dos voos.</p>';
-    const op = (k, nome) => '<button class="op' + (escolhida(d) === k ? ' sel' : '') + '" data-a="div" data-v="' + k + '" aria-pressed="' + (escolhida(d) === k) + '"><span><strong>' + nome + '</strong>' +
+    const op = (k) => '<button class="op' + (escolhida(d) === k ? ' sel' : '') + '" data-a="div" data-v="' + k + '" aria-pressed="' + (escolhida(d) === k) + '"><span><strong>' + C.nomeDivisao(k, d) + '</strong>' +
       d[k].map((b) => '<p><span>' + C.plural(b.voos) + '</span><b>' + C.n2(b.calda) + ' L</b><span>' + C.n2(b.ha) + ' ha</span></p>').join('') + '</span>' + seta + '</button>';
-    return '<h3>Toque na divisão</h3><div class="ops">' + op('iguais', d.iguais[0].voos > 1 ? 'Cargas iguais' : 'Voo único') + (d.quebrado ? op('quebrado', 'Cheio + último quebrado') : '') + '</div>';
+    return '<h3>Toque na divisão</h3><div class="ops">' + C.DIVISOES.filter((k) => d[k]).map(op).join('') + '</div>';
   }
   function pItem(p, i) {
     const n = D.conta.itens.length;
@@ -105,7 +105,7 @@
     },
     produtos() {
       const d = divisao(), k = escolhida(d);
-      const r = !k ? '<span>Divisão ainda não escolhida</span>' : '<span>' + (k === 'quebrado' ? 'Cheio + último' : d.iguais[0].voos > 1 ? 'Cargas iguais' : 'Voo único') + '</span><b>' + d[k].map(C.bloco).join('<br>') + '</b>';
+      const r = !k ? '<span>Divisão ainda não escolhida</span>' : '<span>' + C.nomeDivisao(k, d) + '</span><b>' + d[k].map(C.bloco).join('<br>') + '</b>';
       return '<div class="pagina"><header class="cab"><h1>Produtos</h1>' + botaoOrdem() + '</header><div class="corpo"><div class="resumo">' + r + '</div><button class="novo" data-a="produtos">+ Digitar ou colar</button>' + pLista(false) + botaoReceita + '</div></div>';
     },
     receita() {

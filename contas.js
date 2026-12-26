@@ -11,7 +11,11 @@
   const n2 = (v) => fmt(v, 2);
   const curto = (v) => fmt(v, 0);
 
-  // Devolve as divisões possíveis: 'iguais' sempre, 'quebrado' só quando sobra um último voo menor.
+  // Divisões na ordem em que aparecem. 'mais1' e 'mais2' são cargas iguais e menores, com 1 e 2 voos além do mínimo.
+  const DIVISOES = ['iguais', 'quebrado', 'mais1', 'mais2'];
+  const nomeDivisao = (k, d) => k === 'quebrado' ? 'Cheio + último quebrado' : k === 'mais1' ? 'Cargas iguais, 1 voo a mais' : k === 'mais2' ? 'Cargas iguais, 2 voos a mais' : d.iguais[0].voos > 1 ? 'Cargas iguais' : 'Voo único';
+
+  // Devolve as divisões possíveis; 'quebrado' é nulo quando não sobra um último voo menor.
   function dividir(carga, vazao, area) {
     if (!(carga > 0 && vazao > 0 && area > 0)) return null;
     const total = area * vazao;
@@ -19,7 +23,8 @@
     const haCheio = carga / vazao;
     const haUltimo = area - (voos - 1) * haCheio;
     const bloco = (q, ha) => ({ voos: q, ha, calda: ha * vazao });
-    const r = { iguais: [bloco(voos, area / voos)], quebrado: null };
+    const iguais = (q) => [bloco(q, area / q)];
+    const r = { iguais: iguais(voos), quebrado: null, mais1: iguais(voos + 1), mais2: iguais(voos + 2) };
     if (voos > 1 && haCheio - haUltimo > 1e-6) r.quebrado = [bloco(voos - 1, haCheio), bloco(1, haUltimo)];
     return r;
   }
@@ -44,7 +49,7 @@
   function receita(c) {
     const d = dividir(numero(c.carga), numero(c.vazao), numero(c.area));
     const liquidos = somaLiquidos(c.itens);
-    const blocos = (c.div === 'quebrado' && d.quebrado) || d.iguais;
+    const blocos = (DIVISOES.includes(c.div) && d[c.div]) || d.iguais;
     return blocos.map((b) => ({
       ...b,
       agua: b.calda - b.ha * liquidos,
@@ -78,7 +83,7 @@
     return t.join('\n');
   }
 
-  const api = { numero, n2, curto, plural, bloco, dividir, pendencias, receita, mensagem };
+  const api = { numero, n2, curto, plural, bloco, DIVISOES, nomeDivisao, dividir, pendencias, receita, mensagem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Contas = api;
 })(typeof self !== 'undefined' ? self : this);

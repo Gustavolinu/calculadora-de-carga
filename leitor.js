@@ -144,7 +144,7 @@
     lista(c.historico).forEach((h) => {
       const k = h.conta || {}, id = String(h.id || '');
       if (!/^[a-z0-9]{6,24}$/.test(id) || !(h.quando > 0) || N.historico.some((y) => y.id === id)) return;
-      const conta = { carga: texto(k.carga, 7), vazao: texto(k.vazao, 7), area: texto(k.area, 7), div: k.div === 'quebrado' ? 'quebrado' : 'iguais', fazenda: texto(k.fazenda), grupo: texto(k.grupo), talhao: texto(k.talhao), os: texto(k.os), itens: itensOk(k.itens) };
+      const conta = { carga: texto(k.carga, 7), vazao: texto(k.vazao, 7), area: texto(k.area, 7), div: ['quebrado', 'mais1', 'mais2'].includes(k.div) ? k.div : 'iguais', fazenda: texto(k.fazenda), grupo: texto(k.grupo), talhao: texto(k.talhao), os: texto(k.os), itens: itensOk(k.itens) };
       if (!valida(conta)) return;
       N.historico.push({ id, quando: Number(h.quando), conta }); novos.historico++;
     });
