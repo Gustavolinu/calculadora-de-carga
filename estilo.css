@@ -69,6 +69,7 @@ th{font-size:13px;border-color:var(--tinta);line-height:1.35}.forte td{backgroun
 .hist{border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:10px}
 .hist .abre{flex:1;text-align:left;padding:12px 0;overflow-wrap:anywhere}.hist .med{color:var(--tinta)}
 .copia{border:1.5px solid var(--verde);color:var(--verde);font-weight:700;border-radius:8px;min-height:44px;padding:0 12px;font-size:14px;flex:none}
+.acoes{flex:none;display:grid;gap:8px;padding:10px 0}.copia.exclui{border-color:var(--erro);color:var(--erro)}
 .dia{margin:16px 0 0}
 
 #abas{flex:none;background:#fff;border-top:1px solid var(--linha);display:flex;padding:0 6px var(--base)}

@@ -9,7 +9,7 @@
   /* ---------- dados guardados no aparelho ---------- */
   const GAVETA = 'calculadora-carga.v1';
   const conta = () => ({ carga: '', vazao: '', area: '', div: null, fazenda: '', grupo: '', talhao: '', os: '', itens: [] });
-  const inicial = () => ({ conta: conta(), campo: 'carga', fazendas: [], talhoes: [], os: [], produtos: [], historico: [], copia: 0 });
+  const inicial = () => ({ conta: conta(), campo: 'carga', fazendas: [], talhoes: [], os: [], produtos: [], historico: [], excluida: '', copia: 0 });
   let D = inicial(), semGravar = false;
   function carregar() {
     try { D = Object.assign(inicial(), JSON.parse(localStorage.getItem(GAVETA)) || {}); D.conta = Object.assign(conta(), D.conta); }
@@ -116,7 +116,7 @@
     },
     historico() {
       const h = aberta && D.historico.find((x) => x.id === aberta);
-      if (h) return '<div class="pagina"><header class="cab estreita"><button data-a="volta">‹ Voltar</button><h1>' + data(h.quando) + '</h1><button data-a="apagar" style="color:var(--erro)">Apagar</button></header><div class="corpo estreita">' + pReceita(h.conta) + '<div class="pe"><button class="acao wa" data-a="copiar" data-v="' + h.id + '">Copiar para o WhatsApp</button></div></div></div>';
+      if (h) return '<div class="pagina"><header class="cab estreita"><button data-a="volta">‹ Voltar</button><h1>' + data(h.quando) + '</h1><button data-a="excluir" data-v="' + h.id + '" style="color:var(--erro)">Excluir</button></header><div class="corpo estreita">' + pReceita(h.conta) + '<div class="pe"><button class="acao wa" data-a="copiar" data-v="' + h.id + '">Copiar para o WhatsApp</button></div></div></div>';
       return '<div class="pagina"><header class="cab estreita"><h1>Histórico</h1></header><div class="corpo estreita"><input class="busca" id="busca-hist" type="search" placeholder="Buscar fazenda, OS ou talhão" aria-label="Buscar no histórico" autocomplete="off" value="' + esc(buscaHist) + '"><button class="resumo linha" data-a="copia"><span>Cópia de segurança</span><b>' + (D.copia ? 'Feita em ' + data(D.copia) : 'Nunca feita') + ' ›</b></button><div id="lista-hist">' + pHist() + '</div></div></div>';
     }
   };
@@ -128,7 +128,7 @@
     let dia = '';
     return l.map((h) => {
       const c = h.conta, b = C.receita(c), d = data(h.quando), t = d === dia ? '' : '<h3 class="dia">' + d + '</h3>'; dia = d;
-      return t + '<div class="hist"><button class="abre" data-a="abre" data-v="' + h.id + '"><b>' + (esc(nomeLocal(c)) || 'Sem fazenda') + '</b><small>' + esc(detalhe(c)) + '</small><small class="med">' + C.curto(C.numero(c.area)) + ' ha · ' + b.map(C.bloco).join(' + ') + '</small></button><button class="copia" data-a="copiar" data-v="' + h.id + '">Copiar</button></div>';
+      return t + '<div class="hist"><button class="abre" data-a="abre" data-v="' + h.id + '"><b>' + (esc(nomeLocal(c)) || 'Sem fazenda') + '</b><small>' + esc(detalhe(c)) + '</small><small class="med">' + C.curto(C.numero(c.area)) + ' ha · ' + b.map(C.bloco).join(' + ') + '</small></button><div class="acoes"><button class="copia" data-a="copiar" data-v="' + h.id + '">Copiar</button><button class="copia exclui" data-a="excluir" data-v="' + h.id + '">Excluir</button></div></div>';
     }).join('');
   }
 
@@ -148,7 +148,9 @@
     if (C.pendencias(D.conta).length) return;
     const c = JSON.parse(JSON.stringify(D.conta));
     c.div = escolhida(divisao());
-    const igual = JSON.stringify(c), i = D.historico.findIndex((h) => JSON.stringify(h.conta) === igual && data(h.quando) === data(Date.now()));
+    const igual = JSON.stringify(c);
+    if (igual === D.excluida) return;               // excluída pelo piloto: não volta só por abrir a Receita de novo
+    const i = D.historico.findIndex((h) => JSON.stringify(h.conta) === igual && data(h.quando) === data(Date.now()));
     if (i >= 0) return;
     D.historico.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), quando: Date.now(), conta: c });
     guardar();
@@ -315,7 +317,7 @@
     tecla,
     nova: () => {
       if (!temConta()) return;
-      abrirFolha({ tipo: 'confirma', titulo: 'Nova conta', texto: 'Limpar os números, o local e os produtos desta conta? As listas e o histórico continuam guardados.', sim: 'Limpar', acao: () => { D.conta = conta(); D.campo = 'carga'; novoNumero = true; ordenar = false; guardar(); } });
+      abrirFolha({ tipo: 'confirma', titulo: 'Nova conta', texto: 'Limpar os números, o local e os produtos desta conta? As listas e o histórico continuam guardados.', sim: 'Limpar', acao: () => { D.conta = conta(); D.excluida = ''; D.campo = 'carga'; novoNumero = true; ordenar = false; guardar(); } });
     },
     div: (v) => { D.conta.div = v; guardar(); if (tablet.matches) desenhar(); else ir('produtos'); },
     local: () => abrirFolha({ tipo: 'local' }),
@@ -351,7 +353,13 @@
     },
     abre: (v) => { aberta = v; desenhar(true); },
     volta: () => { aberta = null; desenhar(true); },
-    apagar: () => abrirFolha({ tipo: 'confirma', titulo: 'Apagar do histórico', texto: 'Esta receita sai do histórico deste aparelho. Não dá para desfazer.', sim: 'Apagar', classe: 'apagar', acao: () => { D.historico = D.historico.filter((h) => h.id !== aberta); aberta = null; guardar(); } }),
+    excluir: (v) => {
+      const h = D.historico.find((x) => x.id === v), c = h.conta;
+      const nome = '<b>' + (esc(nomeLocal(c)) || 'Sem fazenda') + '</b>' + (detalhe(c) ? '<br>' + esc(detalhe(c)) : '') + '<br>' + C.receita(c).map(C.bloco).join(' + ');
+      abrirFolha({ tipo: 'confirma', titulo: 'Excluir do histórico?', texto: nome + '<br><br>Não dá para desfazer.', sim: 'Excluir', classe: 'apagar', acao: () => {
+        D.historico = D.historico.filter((x) => x.id !== v); D.excluida = JSON.stringify(c); aberta = null; guardar();
+      } });
+    },
     fecha: fecharFolha,
     confirma: () => { folha.acao(); fecharFolha(); },
     editar: () => { folha.editar = !folha.editar; folha.novo = null; desenharFolha(); },
