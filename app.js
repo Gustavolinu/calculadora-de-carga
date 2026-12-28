@@ -29,6 +29,7 @@
     receita: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',
     historico: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     apagar: '<path d="M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6"/>',
+    local: '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     sobe: '<path d="M6 15l6-6 6 6"/>', desce: '<path d="M6 9l6 6 6-6"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>'
   };
   const svg = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE[n] + '</svg>';
@@ -44,8 +45,10 @@
 
   function pLocal() {
     const c = D.conta;
-    return '<button class="local" data-a="local" id="b-local"><span>' + (esc(nomeLocal(c)) || 'Fazenda, talhão e OS') + '<small>' + (esc(detalhe(c)) || (nomeLocal(c) ? 'Sem talhão e OS' : 'Toque para escolher')) + '</small></span>' + seta + '</button>';
+    const falta = !c.fazenda ? 'Fica salvo no histórico' : !c.talhao ? 'Falta o talhão' : '';
+    return '<button class="local marca-local' + (falta ? ' falta' : '') + '" data-a="local" id="b-local">' + svg('local') + '<span>' + (esc(nomeLocal(c)) || 'Informe a fazenda e o talhão') + '<small>' + [detalhe(c) && esc(detalhe(c)), falta].filter(Boolean).join(' · ') + '</small></span>' + seta + '</button>';
   }
+  const localPendente = () => (D.conta.fazenda && D.conta.talhao ? '' : pLocal());        // lembrete nas telas seguintes
   function visor(k) {
     const [nome, un, dig] = CAMPOS[k], v = D.conta[k], fundo = '8'.repeat(k === 'vazao' ? Math.max(2, v.replace(',', '').length) : dig);
     return '<button data-a="campo" data-v="' + k + '" class="' + (D.campo === k ? 'ativo' : '') + '" aria-label="' + nome + ': ' + (v || 'vazio') + ' ' + un + '"><span>' + nome + '<small>' + un + '</small></span><b data-g="' + fundo + '">' + v.replace(',', '.<i></i>') + '</b></button>';
@@ -106,12 +109,12 @@
     produtos() {
       const d = divisao(), k = escolhida(d);
       const r = !k ? '<span>Divisão ainda não escolhida</span>' : '<span>' + C.nomeDivisao(k, d) + '</span><b>' + d[k].map(C.bloco).join('<br>') + '</b>';
-      return '<div class="pagina"><header class="cab"><h1>Produtos</h1>' + botaoOrdem() + '</header><div class="corpo"><div class="resumo">' + r + '</div><button class="novo" data-a="produtos">+ Digitar ou colar</button>' + pLista(false) + botaoReceita + '</div></div>';
+      return '<div class="pagina"><header class="cab"><h1>Produtos</h1>' + botaoOrdem() + '</header><div class="corpo">' + localPendente() + '<div class="resumo">' + r + '</div><button class="novo" data-a="produtos">+ Digitar ou colar</button>' + pLista(false) + botaoReceita + '</div></div>';
     },
     receita() {
       const f = C.pendencias(D.conta);
       const corpo = f.length ? '<div class="vazio">Falta para a receita sair:<ul>' + f.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>'
-        : pReceita(D.conta) + '<div class="pe"><button class="acao wa" data-a="copiar">Copiar para o WhatsApp</button></div>';
+        : localPendente() + pReceita(D.conta) + '<div class="pe"><button class="acao wa" data-a="copiar">Copiar para o WhatsApp</button></div>';
       return '<div class="pagina"><header class="cab estreita"><h1>Receita</h1></header><div class="corpo estreita">' + corpo + '</div></div>';
     },
     historico() {
@@ -152,6 +155,10 @@
     if (igual === D.excluida) return;               // excluída pelo piloto: não volta só por abrir a Receita de novo
     const i = D.historico.findIndex((h) => JSON.stringify(h.conta) === igual && data(h.quando) === data(Date.now()));
     if (i >= 0) return;
+    // Mesma conta salva há pouco sem fazenda, talhão ou OS: completa o registro em vez de criar outro.
+    const LOCAL = ['fazenda', 'grupo', 'talhao', 'os'], semLocal = (x) => JSON.stringify({ ...x, fazenda: '', grupo: '', talhao: '', os: '' });
+    const h = D.historico.find((x) => data(x.quando) === data(Date.now()) && semLocal(x.conta) === semLocal(c) && LOCAL.every((k) => !x.conta[k] || x.conta[k] === c[k]));
+    if (h) { h.conta = c; return guardar(); }
     D.historico.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), quando: Date.now(), conta: c });
     guardar();
   }
@@ -420,6 +427,7 @@
   try {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       const primeira = !navigator.serviceWorker.controller;
+      if (!primeira) navigator.serviceWorker.addEventListener('controllerchange', () => avisar('Versão nova pronta. Feche e abra o app'));
       navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (primeira) avisar('Pronto para usar sem internet'); }).catch(() => {});
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

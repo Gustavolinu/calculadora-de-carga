@@ -1,6 +1,6 @@
 // Guarda o app inteiro no aparelho e responde sempre de lá: é o que faz abrir sem internet.
 // A cada mudança em qualquer arquivo do app, suba o número da VERSAO.
-const VERSAO = 'carga-6';
+const VERSAO = 'carga-7';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'contas.js', 'leitor.js', 'app.js', 'manifest.webmanifest',
   'fontes/b612-latin-400-normal.woff2', 'fontes/b612-latin-700-normal.woff2', 'fontes/DSEG7Classic-Bold.woff2',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];

@@ -4,19 +4,27 @@
 :root{color-scheme:light;--tinta:#0b1620;--fraco:#4b5b69;--linha:#d3dbe1;--suave:#f0f4f6;--borda:#8b9da9;--azul:#00638c;--verde:#0a7038;--erro:#a3300f;--topo:env(safe-area-inset-top,0px);--base:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
-body{background:#2b3137;color:var(--tinta);font:15px/1.3 B612,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#topo{display:none}
+/* App instalado, contra dois defeitos do iOS 26: a tela abre mais curta que o aparelho (faixa vazia embaixo) enquanto a página
+   não pede a altura toda, e o sistema desfoca uns 45 px abaixo da barra de status. Por isso o conteúdo começa mais baixo, sob uma faixa lisa. */
+@media (display-mode:standalone){
+  :root{--topo:calc(env(safe-area-inset-top,0px) + min(40px,14px + 10*env(safe-area-inset-top,0px)))}
+  html{height:max(100%,min(100vh,calc(100% + env(safe-area-inset-top,0px))));overflow:visible}body{overflow:visible;overscroll-behavior:none}
+  #topo{display:block;position:fixed;top:0;left:0;right:0;height:var(--topo);background:#454d54;z-index:4;pointer-events:none}
+}
+body{background:#454d54;color:var(--tinta);font:15px/1.3 B612,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f0a500;outline-offset:1px}
 h1{font-size:18px}h2{font-size:18px}h3{font-size:14px;color:var(--fraco);font-weight:400;margin:14px 0 8px}
 #app{height:100%;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 #tela{flex:1;min-height:0;background:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .pagina{min-height:100%;display:flex;flex-direction:column}
-.cab{position:sticky;top:0;z-index:2;background:#fff;border-top:var(--topo) solid #2b3137;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;min-height:calc(50px + var(--topo))}
+.cab{position:sticky;top:0;z-index:2;background:#fff;border-top:var(--topo) solid #454d54;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;min-height:calc(50px + var(--topo))}
 .cab button{color:var(--azul);font-weight:700;font-size:14px;min-height:44px;padding:0 4px}
 .corpo{flex:1;padding:4px 16px 14px;display:flex;flex-direction:column}
 
 /* calculadora */
-.calc{background:linear-gradient(#454d54,#2b3137);color:#fff;border-radius:0 0 22px 22px;padding:var(--topo) 16px 16px;box-shadow:inset 0 -3px 0 #181c20,0 3px 8px #0b162055}
+.calc{background:linear-gradient(#454d54 var(--topo),#2b3137);color:#fff;border-radius:0 0 22px 22px;padding:var(--topo) 16px 16px;box-shadow:inset 0 -3px 0 #181c20,0 3px 8px #0b162055}
 .marca{display:flex;gap:8px;align-items:center;height:46px}.marca h1{font-size:16px;flex:1}
 .marca button{font-size:14px;font-weight:700;border:1px solid #87929b;border-radius:7px;padding:0 13px;height:34px;position:relative}.marca button:after{content:"";position:absolute;inset:-6px 0}
 .lcd{background:linear-gradient(#b9c6a8,#cbd6bb);border:3px solid #14181b;border-radius:9px;box-shadow:inset 0 4px 7px #2d362866;color:#12170f;display:grid;grid-template-columns:.95fr .86fr 1.4fr;margin-bottom:13px;padding:0 6px}
@@ -36,6 +44,8 @@ h1{font-size:18px}h2{font-size:18px}h3{font-size:14px;color:var(--fraco);font-we
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px;flex:none}
 
 .local{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--linha);border-radius:10px;padding:8px 12px;min-height:52px;font-weight:700;text-align:left;background:#fff;overflow-wrap:anywhere}
+.marca-local{border:1.5px solid var(--azul);border-left-width:6px;background:#e8f2f7;font-size:17px;min-height:58px}.marca-local>svg:first-child{color:var(--azul)}.marca-local span:not(.seta){flex:1}.marca-local small{color:var(--tinta);font-size:15px}
+.marca-local.falta{border-color:#e09600;background:#fff1c7}.marca-local.falta>svg:first-child{color:#8a5a00}.corpo>.marca-local+.resumo,.corpo>.marca-local+.local{margin-top:10px}
 .local small,.hist small{display:block;font-weight:400;color:var(--fraco);font-size:14px;margin-top:2px}.local .dir{text-align:right;flex:none}
 .seta{color:var(--azul);font-size:22px;font-weight:400;flex:none}
 .op{width:100%;border:1.5px solid var(--azul);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;text-align:left;background:#fff}
@@ -87,7 +97,7 @@ th{font-size:13px;border-color:var(--tinta);line-height:1.35}.forte td{backgroun
 
 .item{width:100%;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--linha);min-height:48px;text-align:left}.item span:first-child{flex:1;overflow-wrap:anywhere}.item b{width:84px;text-align:right;color:var(--azul)}.item em{font-style:normal;color:var(--fraco)}.item .tira{color:var(--erro)}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.acao.neutra{background:var(--suave);color:var(--tinta)}.acao.apagar{background:var(--erro)}
-#aviso{position:fixed;left:16px;right:16px;top:calc(10px + var(--topo));width:max-content;max-width:calc(100% - 32px);margin:0 auto;transform:translateY(-16px);background:var(--tinta);color:#fff;border:1.5px solid #fff;border-radius:10px;padding:12px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.18s;z-index:9;text-align:center}#aviso.on{opacity:1;transform:none}
+#aviso{position:fixed;left:16px;right:16px;top:calc(10px + var(--topo));width:max-content;max-width:calc(100% - 32px);margin:0 auto;transform:translateY(-6px);background:var(--tinta);color:#fff;border:1.5px solid #fff;border-radius:10px;padding:12px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.18s;z-index:9;text-align:center}#aviso.on{opacity:1;transform:none}
 
 #texto{display:block;width:100%;border:1px solid var(--borda);border-radius:10px;padding:10px 12px;font-size:17px;line-height:1.45;background:#fff;resize:none}
 #leitura{margin-top:10px}.sug{margin:10px 0 4px}
@@ -103,7 +113,7 @@ th{font-size:13px;border-color:var(--tinta);line-height:1.35}.forte td{backgroun
 /* iPad: cálculo e produtos lado a lado */
 .lado{display:contents}
 @media (min-width:740px) and (min-height:600px){
-  .duplo{display:grid;grid-template-columns:minmax(340px,.6fr) 1fr;min-height:100%;border-top:var(--topo) solid #2b3137}
+  .duplo{display:grid;grid-template-columns:minmax(340px,.6fr) 1fr;min-height:100%;border-top:var(--topo) solid #454d54}
   .lado{display:flex;flex-direction:column}.esq{background:var(--suave);border-right:1px solid var(--linha);padding:16px 20px}.dir2{padding:2px 22px 14px}
   .esq .calc{border-radius:18px;padding:4px 18px 20px;margin-top:14px}.esq .teclas{grid-auto-rows:clamp(48px,7.6vh,66px);gap:11px 10px}.esq .teclas button:not(.prox){font-size:26px}
   .ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ops .op{margin:0}.ops .op:only-child{grid-column:1/3}
