@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const C = window.Contas, L = window.Leitor;
+  const C = window.Contas, L = window.Leitor, R = window.Documento;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const { limpo, chave } = L;
@@ -62,11 +62,12 @@
   }
   function pDivisao() {
     const d = divisao();
-    if (!d) return '<p class="vazio">Preencha carga, vazão e área para ver a divisão dos voos.</p>';
+    if (!d) return '<p class="vazio">Preencha carga, vazão e área para ver a divisão dos voos.</p>' + (tablet.matches || temConta() ? '' : botaoEnviar);
     const op = (k) => '<button class="op' + (escolhida(d) === k ? ' sel' : '') + '" data-a="div" data-v="' + k + '" aria-pressed="' + (escolhida(d) === k) + '"><span><strong>' + C.nomeDivisao(k, d) + '</strong>' +
       d[k].map((b) => '<p><span>' + C.plural(b.voos) + '</span><b>' + C.n2(b.calda) + ' L</b><span>' + C.n2(b.ha) + ' ha</span></p>').join('') + '</span>' + seta + '</button>';
     return '<h3>Toque na divisão</h3><div class="ops">' + C.DIVISOES.filter((k) => d[k]).map(op).join('') + '</div>';
   }
+  const botaoEnviar = '<label class="novo arq envia"><span>Enviar receituário</span><small>PDF, print ou foto da ordem</small><input type="file" data-envia accept="image/*,application/pdf" multiple aria-label="Enviar receituário: PDF, print ou foto da ordem"></label>';
   function pItem(p, i) {
     const n = D.conta.itens.length;
     if (ordenar) return '<div class="lin"><span>' + esc(p.n) + '</span><div class="mov"><button data-a="sobe" data-v="' + i + '" aria-label="Subir ' + esc(p.n) + '"' + (i ? '' : ' disabled') + '>' + svg('sobe') + '</button><button data-a="desce" data-v="' + i + '" aria-label="Descer ' + esc(p.n) + '"' + (i < n - 1 ? '' : ' disabled') + '>' + svg('desce') + '</button><button class="tira" data-a="tira" data-v="' + i + '" aria-label="Tirar ' + esc(p.n) + '">' + svg('x') + '</button></div></div>';
@@ -104,12 +105,12 @@
     calculo() {
       if (!tablet.matches) return '<div class="pagina">' + pCalc() + '<div class="corpo" style="padding-top:12px">' + pLocal() + pDivisao() + '</div></div>';
       return '<div class="duplo"><div class="lado esq">' + pLocal() + pCalc() + '</div><div class="lado dir2">' + pDivisao() +
-        '<div class="faixa"><h2>Produtos <small style="font-weight:400;font-size:14px;color:var(--fraco)">dose por ha</small></h2><div>' + botaoOrdem() + '<button class="novo" data-a="produtos">+ Digitar ou colar</button></div></div>' + pLista(true) + botaoReceita + '</div></div>';
+        '<div class="faixa"><h2>Produtos <small style="font-weight:400;font-size:14px;color:var(--fraco)">dose por ha</small></h2><div>' + botaoOrdem() + '<button class="novo" data-a="produtos">+ Digitar ou colar</button></div></div>' + botaoEnviar + pLista(true) + botaoReceita + '</div></div>';
     },
     produtos() {
       const d = divisao(), k = escolhida(d);
       const r = !k ? '<span>Divisão ainda não escolhida</span>' : '<span>' + C.nomeDivisao(k, d) + '</span><b>' + d[k].map(C.bloco).join('<br>') + '</b>';
-      return '<div class="pagina"><header class="cab"><h1>Produtos</h1>' + botaoOrdem() + '</header><div class="corpo">' + localPendente() + '<div class="resumo">' + r + '</div><button class="novo" data-a="produtos">+ Digitar ou colar</button>' + pLista(false) + botaoReceita + '</div></div>';
+      return '<div class="pagina"><header class="cab"><h1>Produtos</h1>' + botaoOrdem() + '</header><div class="corpo">' + localPendente() + '<div class="resumo">' + r + '</div><button class="novo" data-a="produtos">+ Digitar ou colar</button>' + botaoEnviar + pLista(false) + botaoReceita + '</div></div>';
     },
     receita() {
       const f = C.pendencias(D.conta);
@@ -187,7 +188,7 @@
 
   /* ---------- folhas ---------- */
   function abrirFolha(f) { folha = f; $('#aviso').classList.remove('on'); desenharFolha(); const c = $('.folha'); if (c) c.focus({ preventScroll: true }); }
-  function fecharFolha() { folha = null; $('#folha').innerHTML = ''; desenhar(); }
+  function fecharFolha() { if (folha && folha.fotos) folha.fotos.forEach((u) => URL.revokeObjectURL(u)); folha = null; $('#folha').innerHTML = ''; desenhar(); }
   function moldura(titulo, corpo, editar, fechar) {
     return '<div class="fundo" data-a="fora"><div class="folha" role="dialog" aria-modal="true" aria-label="' + titulo + '" tabindex="-1" style="outline:0"><header><h2>' + titulo + '</h2><div>' + (editar ? '<button data-a="editar">' + (folha.editar ? 'Voltar' : 'Editar lista') + '</button>' : '') + (folha.tipo === 'texto' && !folha.editar && rascunho.trim() ? '<button data-a="limpatexto">Limpar</button>' : '') + (editar === undefined ? '' : '<button data-a="fecha">' + (fechar || 'Pronto') + '</button>') + '</div></header>' + corpo + '</div></div>';
   }
@@ -205,6 +206,8 @@
         fichas('talhao', 'Talhão', daFazenda(D.talhoes), c.talhao, '+ Novo') + fichas('os', 'OS', daFazenda(D.os), c.os, '+ Nova'), D.fazendas.length + D.talhoes.length + D.os.length > 0);
     } else if (folha.tipo === 'texto') {
       alvo.innerHTML = moldura('Digitar ou colar', (folha.editar ? '' : '<textarea id="texto" rows="4" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" aria-label="Produtos e doses por ha" placeholder="Fox 0,4&#10;Ares 0,05&#10;Clorpirifos 1,0">' + esc(rascunho) + '</textarea>') + '<div id="leitura">' + pLeitura() + '</div>', D.produtos.length > 0 && (folha.editar || !rascunho.trim()), 'Fechar');
+    } else if (folha.tipo === 'documento') {
+      alvo.innerHTML = moldura(folha.itens ? 'Conferir receituário' : 'Enviar receituário', pDocumento(), false, 'Fechar');
     } else if (folha.tipo === 'copia') {
       alvo.innerHTML = moldura('Cópia de segurança', '<p class="fala">O arquivo leva o histórico e as listas. Guarde no iCloud ou envie para o outro aparelho.</p><button class="acao" data-a="salvarcopia">Salvar cópia</button><label class="acao neutra arq">Recuperar de um arquivo<input type="file" id="arquivo" accept=".txt,.json,text/plain,application/json"></label><p class="fala">Recuperar junta com o que já está aqui. Nada é apagado.</p>', false);
     } else {
@@ -247,12 +250,19 @@
   }
   const temConta = () => { const c = D.conta; return !!(c.carga || c.vazao || c.area || c.itens.length || c.fazenda); };
   function escreverTexto(t, foco) { rascunho = t; desenharFolha(); const x = $('#texto'); if (x && foco) { x.focus(); x.setSelectionRange(t.length, t.length); } }
+  // Põe na conta aberta e na lista de produtos salvos. Produto que já está na conta só troca a dose.
+  function juntarProdutos(itens) {
+    itens.forEach((p) => {
+      const s = D.produtos.find((x) => chave(x.n) === chave(p.n)), ja = D.conta.itens.find((x) => chave(x.n) === chave(p.n));
+      if (s) s.u = p.u; else D.produtos.push({ n: p.n, u: p.u });
+      if (ja) Object.assign(ja, p); else D.conta.itens.push(p);
+    });
+    D.produtos.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
+  }
   function usarTexto() {
     const r = leitura();
     if (r.faltam || !(r.itens.length || r.cabecalho)) return;
     const itens = r.itens.map((p) => ({ n: p.n, d: p.d, u: p.u }));
-    itens.forEach((p) => { const s = D.produtos.find((x) => chave(x.n) === chave(p.n)); if (s) s.u = p.u; else D.produtos.push({ n: p.n, u: p.u }); });
-    D.produtos.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
     if (r.cabecalho) {
       const c = D.conta = conta(), v = r.campos;
       ['carga', 'vazao', 'area'].forEach((k) => { c[k] = v[k] || ''; });
@@ -260,11 +270,82 @@
       if (v.talhao) salvarNovo('talhao', v.talhao);
       if (v.os) salvarNovo('os', v.os);
       if (v.grupo) { c.grupo = v.grupo; const f = D.fazendas.find((x) => x.n === c.fazenda); if (f && !f.g) f.g = v.grupo; }
-      c.itens = itens;
+      juntarProdutos(itens);
       D.campo = ['carga', 'vazao', 'area'].find((k) => !c[k]) || 'carga'; novoNumero = true; aba = 'calculo'; aberta = null;
-    } else itens.forEach((p) => { const x = D.conta.itens.find((y) => chave(y.n) === chave(p.n)); if (x) Object.assign(x, p); else D.conta.itens.push(p); });
+    } else juntarProdutos(itens);
     rascunho = ''; ordenar = false; guardar(); fecharFolha();
     if (r.cabecalho) $('#tela').scrollTop = 0;
+  }
+
+  /* ---------- receituário ou ordem em PDF, print ou foto ---------- */
+  const valida = (d) => /^\d{1,2}(,\d{1,4})?$/.test(d) && C.numero(d) > 0;
+  const COMPARE = 'Compare com o documento';
+  const falta = (p, lista) => (!limpo(p.n) ? 'Escreva o nome' : lista.some((x) => x !== p && chave(x.n) === chave(p.n)) ? 'Produto repetido' : !valida(p.d) ? 'Escreva a dose por ha' : !p.u ? 'É L ou kg?' : !p.certo ? COMPARE : '');
+  const DADOS = { os: ['OS', ''], area: ['Área', ' ha'], vazao: ['Vazão', ' L/ha'] };
+  async function enviar(arquivos) {
+    const f = { tipo: 'documento', texto: 'Abrindo o arquivo', fotos: [] };
+    abrirFolha(f);
+    const parou = () => folha !== f;
+    let r = null, erro = '', relogioLeitura;
+    try {
+      r = await Promise.race([R.ler(arquivos, (t) => { if (!parou()) { f.texto = t; desenharFolha(); } }, parou), new Promise((_, nao) => { relogioLeitura = setTimeout(() => nao(new Error('demorou')), 150000); })]);
+      if (r && !r.itens.length) erro = 'Não encontrei produtos com dose impressa. Dose escrita à mão não é lida. Se for foto, tente mais de perto, reta e com boa luz.';
+    } catch (e) {
+      erro = e && e.leitor ? 'Falta baixar o leitor. Abra o app uma vez com internet, espere um minuto e tente de novo. Depois disso funciona sem sinal.' : 'Não consegui ler este arquivo. Tente outra foto ou o PDF original.';
+    }
+    clearTimeout(relogioLeitura);
+    if (parou()) return;
+    if (erro) { f.erro = erro; return desenharFolha(); }
+    f.fotos = r.foto ? arquivos.filter((a) => a.type.startsWith('image/')).map((a) => URL.createObjectURL(a)) : [];
+    f.foto = r.foto; f.esperados = r.esperados; f.varias = r.variasOrdens; f.troca = false;
+    f.itens = r.itens.map((p) => {
+      const s = D.produtos.find((x) => chave(x.n) === chave(p.n));
+      return { n: s ? s.n : p.n, d: p.d, u: p.u && s && p.u !== s.u ? null : p.u || (s ? s.u : null), certo: p.certo };
+    });
+    // Só entra sozinho o que o documento prova e a calculadora ainda não tem.
+    f.dados = Object.keys(DADOS).filter((k) => r[k] && r[k] !== D.conta[k]).map((k) => ({ k, v: r[k], certo: r[k + 'Certa'], usa: r[k + 'Certa'] && !D.conta[k] }));
+    desenharFolha();
+  }
+  function pDocumento() {
+    if (folha.erro) return '<p class="fala">' + folha.erro + '</p><label class="acao arq"><span>Enviar outro</span><input type="file" data-envia accept="image/*,application/pdf" multiple aria-label="Enviar outro arquivo"></label>';
+    if (!folha.itens) return '<div class="lendo" role="status"><i></i><b>' + folha.texto + '</b><small>O arquivo não sai do aparelho</small></div>';
+    const l = folha.itens, n = l.length, tem = D.conta.itens.length, un = (p, i, x) => '<button data-a="docun" data-i="' + i + '" data-v="' + x + '" class="' + (p.u === x ? 'sel' : '') + '" aria-pressed="' + (p.u === x) + '">' + x + '</button>';
+    let h = folha.fotos.length ? '<details class="papel"><summary>Ver o documento</summary><div>' + folha.fotos.map((u) => '<img src="' + u + '" alt="Documento enviado">').join('') + '</div></details>' : '';
+    if (folha.varias) h += '<div class="duvida"><small>O envio tem mais de uma ordem ou área. Confira se os produtos são do mesmo serviço.</small></div>';
+    if (folha.esperados > n) h += '<div class="duvida"><small>O documento parece ter ' + folha.esperados + ' produtos e li ' + n + '. Pode faltar uma página.</small></div>';
+    h += folha.dados.map((x, i) => '<button class="dado' + (x.usa ? ' sel' : '') + '" data-a="docdado" data-v="' + i + '" aria-pressed="' + x.usa + '"><i></i><span>' + DADOS[x.k][0] + ' <b>' + esc(x.k === 'area' ? C.curto(C.numero(x.v)) : x.v) + DADOS[x.k][1] + '</b>' +
+      (D.conta[x.k] ? '<small>Na calculadora está ' + esc(D.conta[x.k]) + '</small>' : x.certo ? '' : '<small>Compare e toque para usar</small>') + '</span></button>').join('');
+    if (tem) h += '<button class="dado' + (folha.troca ? ' sel' : '') + '" data-a="doctroca" aria-pressed="' + folha.troca + '"><i></i><span>Tirar ' + (tem > 1 ? 'os ' + tem + ' produtos que já estão' : 'o produto que já está') + ' na conta</span></button>';
+    h += '<h3>Produtos, dose por ha</h3>' + l.map((p, i) => {
+      const f = falta(p, l);
+      return '<div class="doc' + (f ? ' pede' : '') + '"><input class="nome" data-docnome="' + i + '" maxlength="40" autocomplete="off" aria-label="Nome do produto ' + (i + 1) + '" value="' + esc(p.n) + '"><button class="tira" data-a="doctira" data-v="' + i + '" aria-label="Tirar ' + esc(p.n) + '">' + svg('x') + '</button>' +
+        '<span class="estado">' + (f || 'Confere') + '</span>' + '<button class="ok" data-a="docok" data-v="' + i + '"' + (f === COMPARE ? '' : ' hidden') + '>Está certo</button>' +
+        '<input class="dose" data-docdose="' + i + '" inputmode="decimal" autocomplete="off" aria-label="Dose por ha de ' + esc(p.n) + '" placeholder="0,0" value="' + esc(p.d) + '"><div class="un">' + un(p, i, 'L') + un(p, i, 'kg') + '</div></div>';
+    }).join('') + '<button class="novo" data-a="docmais">+ Produto</button>';
+    return h + '<div class="pe" id="pe-doc">' + peDocumento() + '</div>';
+  }
+  function peDocumento() {
+    const l = folha.itens, n = l.length, faltam = l.filter((p) => falta(p, l)).length, prods = n + (n > 1 ? ' produtos' : ' produto');
+    return '<button class="acao" data-a="docusa"' + (faltam || !n ? ' disabled' : '') + '>' + (faltam ? 'Confira ' + (faltam > 1 ? 'os ' + faltam + ' marcados' : 'o marcado') : folha.esperados > n ? 'Usar só ' + prods : folha.foto ? 'Conferi: ' + (n > 1 ? 'são ' : 'é ') + prods : 'Usar ' + prods) + '</button>';
+  }
+  // Enquanto a pessoa digita, muda só os avisos: refazer os campos fecharia o teclado do iPhone.
+  function reverDocumento() {
+    document.querySelectorAll('.doc').forEach((d, i) => {
+      const f = falta(folha.itens[i], folha.itens);
+      d.classList.toggle('pede', !!f); $('.estado', d).textContent = f || 'Confere'; $('.ok', d).hidden = f !== COMPARE;
+    });
+    $('#pe-doc').innerHTML = peDocumento();
+  }
+  function usarDocumento() {
+    const l = folha.itens, c = D.conta;
+    if (!l.length || l.some((p) => falta(p, l))) return;
+    folha.dados.filter((x) => x.usa).forEach((x) => { if (x.k === 'os') { if (c.os !== x.v) salvarNovo('os', x.v); } else c[x.k] = x.v; });
+    if (folha.troca) c.itens = [];
+    juntarProdutos(l.map((p) => ({ n: limpo(p.n), d: p.d, u: p.u })));
+    D.campo = ['carga', 'vazao', 'area'].find((k) => !c[k]) || 'carga'; novoNumero = true; ordenar = false;
+    guardar(); fecharFolha();
+    if (!divisao()) ir('calculo');
+    avisar(divisao() ? 'Produtos na conta' : 'Produtos na conta. Falta ' + CAMPOS[D.campo][0].toLowerCase());
   }
 
   /* ---------- cópia de segurança ---------- */
@@ -341,6 +422,13 @@
     limpatexto: () => escreverTexto('', true),
     unlida: (v, b) => { folha.un[b.dataset.i] = v; $('#leitura').innerHTML = pLeitura(); },
     usatexto: usarTexto,
+    docun: (v, b) => { folha.itens[+b.dataset.i].u = v; desenharFolha(); },
+    docok: (v) => { folha.itens[+v].certo = true; desenharFolha(); },
+    doctira: (v) => { folha.itens.splice(+v, 1); desenharFolha(); },
+    docmais: () => { folha.itens.push({ n: '', d: '', u: null, certo: true }); desenharFolha(); const x = [...document.querySelectorAll('[data-docnome]')].pop(); x.scrollIntoView({ block: 'center' }); x.focus(); },
+    docdado: (v) => { folha.dados[+v].usa = !folha.dados[+v].usa; desenharFolha(); },
+    doctroca: () => { folha.troca = !folha.troca; desenharFolha(); },
+    docusa: usarDocumento,
     copia: () => abrirFolha({ tipo: 'copia' }),
     salvarcopia: salvarCopia,
     ordem: () => { ordenar = !ordenar; desenhar(); },
@@ -386,7 +474,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
-    if (b.dataset.a === 'fora') { if (e.target === b) fecharFolha(); return; }
+    if (b.dataset.a === 'fora') { if (e.target === b && folha.tipo !== 'documento') fecharFolha(); return; }          // a conferência não se perde num toque fora
     ACOES[b.dataset.a](b.dataset.v, b);
   });
   document.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; salvarNovo(f.dataset.novo, $('input', f).value); guardar(); desenharFolha(); });
@@ -396,12 +484,21 @@
       const v = t.value.replace(/\./g, ',').replace(/[^\d,]/g, '').replace(/^([^,]*,[^,]*),.*$/, '$1').slice(0, 7);
       if (v !== t.value) t.value = v;
       D.conta.itens[+t.dataset.dose].d = v; t.classList.remove('falta'); guardar();
+    } else if (t.dataset.docnome !== undefined) { folha.itens[+t.dataset.docnome].n = t.value; reverDocumento(); }
+    else if (t.dataset.docdose !== undefined) {
+      const v = t.value.replace(/\./g, ',').replace(/[^\d,]/g, '').replace(/^([^,]*,[^,]*),.*$/, '$1').slice(0, 7);
+      if (v !== t.value) t.value = v;
+      Object.assign(folha.itens[+t.dataset.docdose], { d: v, certo: true }); reverDocumento();          // digitada pela pessoa
     } else if (t.id === 'grupo') {
       D.conta.grupo = limpo(t.value); const f = D.fazendas.find((x) => x.n === D.conta.fazenda); if (f) f.g = D.conta.grupo; guardar();
     } else if (t.id === 'texto') { const v = rascunho.trim() === '', y = t.value.trim() === ''; rascunho = t.value; if (v !== y) { const c = t.selectionStart; desenharFolha(); const x = $('#texto'); x.focus(); x.setSelectionRange(c, c); } else $('#leitura').innerHTML = pLeitura(); }
     else if (t.id === 'busca-hist') { buscaHist = t.value; $('#lista-hist').innerHTML = pHist(); }
   });
-  document.addEventListener('change', (e) => { if (e.target.id === 'arquivo' && e.target.files[0]) recuperar(e.target.files[0]); });
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.envia !== undefined && t.files.length) { const l = [...t.files]; t.value = ''; return enviar(l); }
+    if (t.id === 'arquivo' && t.files[0]) recuperar(t.files[0]);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && folha) return fecharFolha();
     const noCampo = e.target.matches('input,textarea');
@@ -428,7 +525,7 @@
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       const primeira = !navigator.serviceWorker.controller;
       if (!primeira) navigator.serviceWorker.addEventListener('controllerchange', () => avisar('Versão nova pronta. Feche e abra o app'));
-      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (primeira) avisar('Pronto para usar sem internet'); }).catch(() => {});
+      navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { if (primeira) avisar('Pronto para usar sem internet'); return R.guardarLeitores(); }).catch(() => {});
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { /* prévia em página fechada: o app funciona, só não fica guardado para uso sem internet */ }

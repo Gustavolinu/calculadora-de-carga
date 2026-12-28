@@ -110,6 +110,17 @@ th{font-size:13px;border-color:var(--tinta);line-height:1.35}.forte td{backgroun
 .folha .pe{--pe:calc(18px + var(--base));bottom:calc(-1*var(--pe));padding-bottom:var(--pe);margin-bottom:calc(-1*var(--pe))}#texto:focus-visible{outline-offset:-2px}
 .escrevendo{border-color:var(--linha)}.escrevendo small{color:var(--fraco)}
 
+/* enviar receituário */
+.envia{display:flex;flex-direction:column;align-items:center;justify-content:center;border-style:solid;padding:7px 16px;margin:6px 0 4px;text-align:center;flex:none}.envia small{font-weight:400;font-size:13px;color:var(--fraco)}
+.lendo{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 0 30px}.lendo small{color:var(--fraco)}.lendo i{width:34px;height:34px;border:4px solid var(--linha);border-top-color:var(--azul);border-radius:50%;animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}
+.papel{margin:4px 0 10px}.papel summary{color:var(--azul);font-weight:700;min-height:44px;line-height:44px;cursor:pointer}.papel div{max-height:38vh;overflow:auto;border:1px solid var(--linha);border-radius:9px}.papel img{display:block;width:200%;max-width:none}
+.dado{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;text-align:left;border-bottom:1px solid var(--linha)}.dado i{width:24px;height:24px;border:2px solid var(--borda);border-radius:6px;flex:none;display:grid;place-items:center}.dado.sel i{background:var(--azul);border-color:var(--azul)}.dado.sel i:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}.dado small{display:block;color:#6b4a00;font-size:13px}
+.doc{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;border:1px solid var(--linha);border-radius:10px;padding:4px 10px 9px;margin-bottom:8px}.doc.pede{background:#fff4cf;border:2px solid #e09600}
+.doc .nome{grid-column:1/4;grid-row:1;border:0;background:none;font-weight:700;font-size:16px;height:40px;padding-right:40px;text-overflow:ellipsis}.doc .tira{grid-column:3;grid-row:1;justify-self:end;width:36px;height:40px;color:var(--erro);z-index:1}
+.doc .estado{grid-column:1;grid-row:2;color:var(--verde);font-weight:700;font-size:14px}.doc.pede .estado{color:#6b4a00}.doc .dose{grid-column:2;grid-row:2;width:76px}.doc .un{grid-column:3;grid-row:2}.doc .un button{background:#fff}.doc .un .sel{background:var(--azul)}
+.doc .ok[hidden]{display:none}.doc .ok{grid-column:1/4;grid-row:3;background:#fff;border:1.5px solid var(--azul);color:var(--azul);border-radius:8px;min-height:44px;font-weight:700}
+.folha>.novo{width:100%;margin-bottom:6px}
+
 /* iPad: cálculo e produtos lado a lado */
 .lado{display:contents}
 @media (min-width:740px) and (min-height:600px){
@@ -123,4 +134,4 @@ th{font-size:13px;border-color:var(--tinta);line-height:1.35}.forte td{backgroun
 }
 @media (min-width:740px) and (max-width:1023px) and (min-height:600px){.duplo{grid-template-columns:350px 1fr}.esq{padding:14px 10px}.esq .calc{padding:4px 12px 16px}.esq .lcd{padding:0 2px}.esq .lcd button{padding-left:6px;padding-right:6px}.esq .lcd b{font-size:23px}.esq .lcd span small{font-size:12px}.dir2{padding:2px 14px 14px}.ops,.grade{grid-template-columns:1fr;gap:10px}.grade{gap:0}.ops .op:only-child{grid-column:auto}}
 @media (max-width:374px){.marca h1{font-size:14px}.calc,.corpo,.cab{padding-left:10px;padding-right:10px}.lcd{padding:0 2px}.lcd button{padding-left:5px;padding-right:5px}.lcd b{font-size:22px}.op p{grid-template-columns:58px 100px auto}}
-@media (prefers-reduced-motion:reduce){#aviso{transition:none}}
+@media (prefers-reduced-motion:reduce){#aviso{transition:none}.lendo i{animation-duration:4s}}
